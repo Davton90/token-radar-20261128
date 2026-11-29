@@ -394,13 +394,13 @@ export function farmPlan(p: SnapshotProtocol, age: number | null): { steps: Farm
     days: hold,
     risk,
     steps: [
-      { text: 'Use a fresh wallet that holds only the funds you plan to farm, and keep its seed phrase offline.', cost: 'under $3 of gas for the first transaction', time: '5 minutes' },
-      { text: action, cost: `$${capital} of capital and about $${capital >= 150 ? 8 : 4} of gas`, time: '15 minutes to set up' },
-      { text: 'Make one qualifying action each week, such as a deposit, a borrow, a swap or a vote.', cost: 'about $2 of gas a week', time: '10 minutes a week' },
-      { text: `Hold the position for at least ${hold} days so the activity is counted in more than one snapshot.`, cost: `the $${capital} stays in the position`, time: `${hold} days` },
-      { text: 'Before you withdraw, open the protocol\'s own points or rewards page and claim only from the link it publishes.', cost: 'no fee to check, and never pay to claim', time: '10 minutes' },
-      { text: 'Revoke token approvals you no longer need, then write the wallet, dates and every transaction in a farm log.', cost: 'about $2 of gas', time: '10 minutes' },
-      { text: 'Set an exit rule now: if the token has not launched by the end of the hold, unwind and keep the log.', cost: 'the gas to exit', time: '5 minutes' },
+      { text: 'Use a fresh wallet funded only with what you plan to farm.', cost: 'under $3 of gas', time: '5 minutes' },
+      { text: action, cost: `$${capital} capital + $${capital >= 150 ? 8 : 4} gas`, time: '15 minutes' },
+      { text: 'Make one qualifying action each week: deposit, borrow, swap or vote.', cost: '$2 of gas a week', time: '10 minutes a week' },
+      { text: `Hold for at least ${hold} days so two snapshots count the activity.`, cost: `$${capital} stays in the position`, time: `${hold} days` },
+      { text: 'Claim only from the protocol\'s own rewards page, never a paid link.', cost: 'no fee to check', time: '10 minutes' },
+      { text: 'Revoke unused token approvals and log every transaction.', cost: 'about $2 of gas', time: '10 minutes' },
+      { text: `Set an exit rule: unwind if no token has launched by day ${hold}.`, cost: 'the gas to exit', time: '5 minutes' },
     ],
   };
 }

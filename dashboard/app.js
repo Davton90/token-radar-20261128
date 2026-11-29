@@ -204,11 +204,10 @@ function init() {
     window.__shotDetail = true;
   }
   if (shot === 'filter') {
-    const cat = [...$('category').options].map((o) => o.value).find((c) => c === 'Lending') || '';
     const chain = [...$('chain').options].map((o) => o.value).find((c) => c === 'Solana') || '';
-    state.category = cat;
+    state.category = '';
     state.chain = chain;
-    $('category').value = cat;
+    $('category').value = '';
     $('chain').value = chain;
     state.selected = null;
   }
