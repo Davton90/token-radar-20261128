@@ -136,6 +136,7 @@ export interface BoardRow {
   farm_cost_usd: number;
   farm_days: number;
   risk: string;
+  strategy: string;
 }
 
 export interface RadarRow {
@@ -161,6 +162,7 @@ export interface RadarRow {
   farm_cost_usd: number;
   farm_days: number;
   risk: string;
+  strategy: string;
   farm_steps: string[];
 }
 
@@ -340,6 +342,7 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
       farm_cost_usd: farm.cost,
       farm_days: farm.days,
       risk: farm.risk,
+      strategy: farm.strategy,
     };
   });
 }
@@ -394,27 +397,88 @@ function actionFor(p: SnapshotProtocol, capital: number, chain: string): string 
   return `Deposit $${capital} of USDC into ${name} on ${chain} and keep the position open.`;
 }
 
-export function farmPlan(p: SnapshotProtocol, age: number | null): { steps: FarmStep[]; cost: number; days: number; risk: string } {
+export function farmPlan(p: SnapshotProtocol, age: number | null): { steps: FarmStep[]; cost: number; days: number; risk: string; strategy: string } {
   const chain = chainOf(p);
   const capital = capitalFor(p);
   const hold = holdDaysFor(age);
-  const action = actionFor(p, capital, chain);
+  const name = p.name;
+  const c = (p.category ?? '').toLowerCase();
+
+  let strategy = 'Deposit + provide';
+  let primary = `Deposit $${capital} USDC into ${name} on ${chain}.`;
+  let secondary = 'Provide the deposited funds as liquidity in its main pool.';
+  let weekly = 'Make one qualifying action each week and log it.';
+
+  if (c.includes('lend') || c.includes('cdp') || c.includes('collateral')) {
+    strategy = 'Lending loop';
+    primary = `Supply $${capital} USDC to ${name} on ${chain}.`;
+    secondary = `Borrow $${Math.round(capital * 0.6)} against it and supply the borrowed USDC again (2x loop).`;
+    weekly = 'Rebalance the loop weekly and claim the lending rewards.';
+  } else if (c.includes('dex') || c.includes('yield') || c.includes('leveraged')) {
+    strategy = 'LP + compound';
+    primary = `Provide $${capital} of liquidity to ${name}'s main pool on ${chain}.`;
+    secondary = 'Stake the LP receipt in the protocol gauge if it has one.';
+    weekly = 'Compound the fees weekly and rebalance if the pool drifts more than 10%.';
+  } else if (c.includes('perpetual') || c.includes('derivative')) {
+    strategy = 'Perps hedge';
+    primary = `Deposit $${capital} USDC as margin on ${name}.`;
+    secondary = 'Open one small long and one small short to keep the position delta-neutral.';
+    weekly = 'Check funding rates weekly and top up margin if it falls below 20%.';
+  } else if (c.includes('bridge')) {
+    strategy = 'Bridge + use';
+    primary = `Bridge $${capital} USDC to ${chain} through ${name}.`;
+    secondary = 'Use the bridged funds in the protocol app once, then keep them there.';
+    weekly = 'Move a small amount back and forth weekly to keep the activity counted.';
+  } else if (c.includes('staking') || c.includes('restak')) {
+    strategy = 'Stake + restake';
+    primary = `Stake $${capital} of the chain's staking asset through ${name}.`;
+    secondary = 'Keep the receipt and restake the rewards if the protocol allows.';
+    weekly = 'Claim and restake the rewards weekly.';
+  } else if (c.includes('rwa')) {
+    strategy = 'RWA mint + hold';
+    primary = `Mint $${capital} of the protocol's yield asset on ${chain}.`;
+    secondary = 'Hold the asset and collect the yield in the protocol app.';
+    weekly = 'Check the yield and the issuer report weekly.';
+  } else if (c.includes('prediction')) {
+    strategy = 'Market position';
+    primary = `Fund $${capital} and place one position on ${name}.`;
+    secondary = 'Keep it open and add a second market after a week.';
+    weekly = 'Review the market odds weekly and adjust the position.';
+  } else if (c.includes('curator') || c.includes('allocator') || c.includes('treasury')) {
+    strategy = 'Vault deposit';
+    primary = `Deposit $${capital} into a ${name} vault on ${chain}.`;
+    secondary = 'Keep the shares and let the curator allocate the capital.';
+    weekly = 'Check the vault allocation and fee tier weekly.';
+  } else if (c.includes('insurance')) {
+    strategy = 'Cover purchase';
+    primary = `Buy $${capital} of cover from ${name} on ${chain}.`;
+    secondary = 'Keep the policy active and note the renewal date.';
+    weekly = 'Check the cover terms and claims process weekly.';
+  } else if (c.includes('stable')) {
+    strategy = 'Stable mint + LP';
+    primary = `Mint or deposit $${capital} of the stable asset through ${name}.`;
+    secondary = 'Provide it as liquidity in the main pool if one exists.';
+    weekly = 'Check the peg and the pool depth weekly.';
+  }
+
   const risk = p.tvl_usd >= 1_000_000_000
     ? 'Low: deep liquidity and a long record. The main risk is a token launch that never comes.'
     : p.tvl_usd >= 100_000_000
       ? 'Medium: the protocol is established but the token is still a promise. Size the position you can lose.'
       : 'High: thin liquidity and a short record. Use a small position and treat the gas as the real cost.';
+
   return {
     cost: capital,
     days: hold,
     risk,
+    strategy,
     steps: [
       { text: 'Use a fresh wallet funded only with what you plan to farm.', cost: 'under $3 of gas', time: '5 minutes' },
-      { text: action, cost: `$${capital} capital + $${capital >= 150 ? 8 : 4} gas`, time: '15 minutes' },
-      { text: 'Make one qualifying action each week: deposit, borrow, swap or vote.', cost: '$2 of gas a week', time: '10 minutes a week' },
+      { text: primary, cost: `$${capital} capital + $${capital >= 150 ? 8 : 4} gas`, time: '15 minutes' },
+      { text: secondary, cost: 'about $3 of gas', time: '20 minutes' },
+      { text: weekly, cost: '$2 of gas a week', time: '10 minutes a week' },
       { text: `Hold for at least ${hold} days so two snapshots count the activity.`, cost: `$${capital} stays in the position`, time: `${hold} days` },
       { text: 'Claim only from the protocol\'s own rewards page, never a paid link.', cost: 'no fee to check', time: '10 minutes' },
-      { text: 'Revoke unused token approvals and log every transaction.', cost: 'about $2 of gas', time: '10 minutes' },
       { text: `Set an exit rule: unwind if no token has launched by day ${hold}.`, cost: 'the gas to exit', time: '5 minutes' },
     ],
   };
@@ -452,6 +516,7 @@ export function radarRow(row: BoardRow): RadarRow {
     farm_cost_usd: row.farm_cost_usd,
     farm_days: row.farm_days,
     risk: row.risk,
+    strategy: row.strategy,
     farm_steps: row.farm_steps,
   };
 }

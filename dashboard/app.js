@@ -167,7 +167,7 @@ function renderDetail() {
     <div class="sub">${esc(r.category || 'uncategorised')} · ${r.chains.map(esc).join(', ') || 'chain not reported'}</div>
     <div class="bigvalue"><span>${state.tab === 'live' ? 'Market cap' : 'Implied value'}</span><b>${money(state.tab === 'live' ? r.mcap_usd : r.implied_value_usd)}</b><small>${state.tab === 'live' ? 'the market’s own number, not the model’s' : 'the model’s claim, not a prediction of a launch'}</small></div>
     ${state.tab === 'live' ? '' : `<div class="reason">${esc(r.reason || '')}</div>`}
-    <div class="signals">${signals}</div>
+    <div class="signals"><span class="chip strong">${esc(r.strategy || "Deposit + provide")}</span>${signals}</div>
     ${breakdown}
     ${state.tab === 'live' ? '' : `<div class="farm"><h3>Farm plan · ${money(r.farm_cost_usd)} · ${r.farm_days} days</h3><ol>${steps}</ol></div>`}
     ${state.tab === 'live' ? '' : `<div class="risk"><h3>Risk</h3>${esc(r.risk || '')}</div>`}
