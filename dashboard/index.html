@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="sweep" aria-hidden="true"></div>
+      <div class="brandtext">
+        <h1>TOKEN LAUNCH RADAR</h1>
+        <p id="sub">loading the snapshot</p>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <aside class="side">
+    <nav class="tabs" id="tabs">
+      <button data-tab="board" class="on">Board</button>
+      <button data-tab="watchlist">Watchlist</button>
+      <button data-tab="early">Early</button>
+      <button data-tab="live">Live</button>
+    </nav>
+
+    <label class="field">
+      <span>Search</span>
+      <input id="search" type="search" placeholder="name, slug, category" autocomplete="off">
+    </label>
+
+    <label class="field">
+      <span>Category</span>
+      <select id="category"><option value="">All categories</option></select>
+    </label>
+
+    <label class="field">
+      <span>Chain</span>
+      <select id="chain"><option value="">All chains</option></select>
+    </label>
+
+    <div class="method" id="method"></div>
+  </aside>
+
+  <main class="main">
+    <div class="tablewrap">
+      <table id="board">
+        <thead>
+          <tr>
+            <th data-sort="rank" class="on">#</th>
+            <th data-sort="name">Protocol</th>
+            <th data-sort="tvl_usd">TVL</th>
+            <th data-sort="change_7d">7d</th>
+            <th data-sort="age_days">No token</th>
+            <th data-sort="implied_value_usd">Implied value</th>
+            <th data-sort="confidence">Confidence</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="empty" id="empty" hidden>No protocol matches those filters.</p>
+    </div>
+
+    <section class="detail" id="detail"></section>
+  </main>
+</div>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
