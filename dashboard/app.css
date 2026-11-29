@@ -332,6 +332,16 @@ tr:nth-child(3) .rank { color: #d59a6a; }
 
 .signals { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 11px; }
 
+.reason {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  margin: -4px 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
 .breakdown { margin-bottom: 12px; }
 .breakdown h3, .farm h3, .risk h3 {
   margin: 0 0 8px;

@@ -87,9 +87,10 @@ function renderMethod() {
     <h3>How value is derived</h3>
     <div>Every row is scored from the snapshot alone: TVL, seven-day change, days without a token, category and chain count. No name is special-cased.</div>
     <code>base = TVL × ${m.base_multiple}</code>
-    <code>growth = 1 + clamp(7d, ${m.growth_floor}, ${m.growth_cap}) / 100 × ${m.growth_weight}</code>
+    <code>growth = 1 + tanh(clamp(7d, ${m.growth_floor}, ${m.growth_cap}) / 60) × ${m.growth_weight}</code>
     <code>maturity = ${m.maturity_floor} + min(age, ${m.maturity_days}) / ${m.maturity_days} × ${m.maturity_range}</code>
-    <code>implied = base × growth × maturity × category × chains</code>
+    <code>chains = 0.92 + min(chains, 6) × ${m.chain_weight} · size = 1.0 / 0.95 / 0.88</code>
+    <code>implied = base × growth × maturity × category × chains × size</code>
     <div style="margin-top:8px">The watchlist is the floor, never the ceiling: the board also carries ${RADAR.early_size} early pre-token protocols below it.</div>`;
 }
 
@@ -156,7 +157,8 @@ function renderDetail() {
         ${bar('Growth', r.growth_multiplier, 2.2, '×' + r.growth_multiplier.toFixed(2))}
         ${bar('Maturity', r.maturity_multiplier, 1.1, '×' + r.maturity_multiplier.toFixed(2))}
         ${bar('Category', r.category_multiplier, 1.5, '×' + r.category_multiplier.toFixed(2))}
-        ${bar('Chains', r.chain_multiplier, 1.3, '×' + r.chain_multiplier.toFixed(2))}
+        ${bar('Chains', r.chain_multiplier, 1.1, '×' + r.chain_multiplier.toFixed(2))}
+        ${bar('Size', r.size_multiplier || 1, 1.1, '×' + (r.size_multiplier || 1).toFixed(2))}
        </div>`;
 
   $('detail').innerHTML = `
@@ -164,6 +166,7 @@ function renderDetail() {
     <h2>${esc(r.name)}</h2>
     <div class="sub">${esc(r.category || 'uncategorised')} · ${r.chains.map(esc).join(', ') || 'chain not reported'}</div>
     <div class="bigvalue"><span>${state.tab === 'live' ? 'Market cap' : 'Implied value'}</span><b>${money(state.tab === 'live' ? r.mcap_usd : r.implied_value_usd)}</b><small>${state.tab === 'live' ? 'the market’s own number, not the model’s' : 'the model’s claim, not a prediction of a launch'}</small></div>
+    ${state.tab === 'live' ? '' : `<div class="reason">${esc(r.reason || '')}</div>`}
     <div class="signals">${signals}</div>
     ${breakdown}
     ${state.tab === 'live' ? '' : `<div class="farm"><h3>Farm plan · ${money(r.farm_cost_usd)} · ${r.farm_days} days</h3><ol>${steps}</ol></div>`}

@@ -50,18 +50,18 @@ export interface ModelConstants {
 }
 
 export const MODEL: ModelConstants = {
-  base_multiple: 0.22,
-  growth_weight: 0.6,
+  base_multiple: 0.18,
+  growth_weight: 0.28,
   growth_floor: -50,
   growth_cap: 150,
-  maturity_floor: 0.55,
-  maturity_range: 0.45,
+  maturity_floor: 0.62,
+  maturity_range: 0.30,
   maturity_days: 1095,
   unknown_age_days: 365,
-  chain_weight: 0.03,
+  chain_weight: 0.02,
 };
 
-export const MODEL_VERSION = 'radar-2';
+export const MODEL_VERSION = 'radar-3';
 
 /** How many pre-token protocols below the watchlist floor the early radar carries. */
 export const EARLY_ROWS = 200;
@@ -121,6 +121,7 @@ export interface BoardRow {
   implied_value_usd: number;
   confidence: number;
   signals: string[];
+  reason: string;
   model: {
     base_multiple: number;
     growth_pct: number;
@@ -128,6 +129,7 @@ export interface BoardRow {
     maturity_multiplier: number;
     category_multiplier: number;
     chain_multiplier: number;
+    size_multiplier: number;
     age_days: number | null;
   };
   farm_steps: string[];
@@ -150,10 +152,12 @@ export interface RadarRow {
   implied_value_usd: number;
   confidence: number;
   signals: string[];
+  reason: string;
   growth_multiplier: number;
   maturity_multiplier: number;
   category_multiplier: number;
   chain_multiplier: number;
+  size_multiplier: number;
   farm_cost_usd: number;
   farm_days: number;
   risk: string;
@@ -223,25 +227,34 @@ export function impliedValue(protocol: SnapshotProtocol, asOf: string, model: Mo
   maturityMult: number;
   categoryMult: number;
   chainMult: number;
+  sizeMult: number;
   age: number | null;
   confidence: number;
+  reason: string;
 } {
   const age = ageDays(asOf, protocol.listed_at);
   const rawGrowth = finite(protocol.change_7d, 0);
   const growthPct = Math.min(model.growth_cap, Math.max(model.growth_floor, rawGrowth));
-  const growthMult = 1 + (growthPct / 100) * model.growth_weight;
+  // A dampened growth factor: a hot week helps, but never dominates the protocol's own record.
+  const growthMult = 1 + Math.tanh(growthPct / 60) * model.growth_weight;
   const ageForModel = age ?? model.unknown_age_days;
   const maturityMult = model.maturity_floor + (Math.min(Math.max(ageForModel, 0), model.maturity_days) / model.maturity_days) * model.maturity_range;
   const categoryMult = categoryFactor(protocol.category);
-  const chainMult = 1 + Math.min(protocol.chains.length, 8) * model.chain_weight;
+  const chainMult = 0.92 + Math.min(protocol.chains.length, 6) * model.chain_weight;
+  const sizeMult = protocol.tvl_usd >= 1_000_000_000 ? 1.0 : protocol.tvl_usd >= 100_000_000 ? 0.95 : 0.88;
   const base = protocol.tvl_usd * model.base_multiple;
-  const implied = Math.max(1, Math.round(base * growthMult * maturityMult * categoryMult * chainMult));
+  const implied = Math.max(1, Math.round(base * growthMult * maturityMult * categoryMult * chainMult * sizeMult));
   let confidence = 0.35;
   if (age !== null) confidence += 0.2;
   if (protocol.change_7d !== null) confidence += 0.15;
   if (protocol.category !== null) confidence += 0.15;
   if (protocol.chains.length > 1) confidence += 0.15;
-  return { implied, growthPct, growthMult, maturityMult, categoryMult, chainMult, age, confidence: Math.min(1, confidence) };
+  const reason = `${formatMoney(protocol.tvl_usd)} TVL × ${model.base_multiple} base × ${growthMult.toFixed(2)} growth (${pctText(growthPct)}) × ${maturityMult.toFixed(2)} maturity (${age === null ? 'age unknown' : age + ' days'}) × ${categoryMult.toFixed(2)} ${protocol.category ?? 'category'} × ${chainMult.toFixed(2)} chains × ${sizeMult.toFixed(2)} size = ${formatMoney(implied)}`;
+  return { implied, growthPct, growthMult, maturityMult, categoryMult, chainMult, sizeMult, age, confidence: Math.min(1, confidence), reason };
+}
+
+function pctText(n: number): string {
+  return (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
 }
 
 const VERSIONED = /\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/;
@@ -312,6 +325,7 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
       implied_value_usd: s.implied,
       confidence: round4(s.confidence),
       signals,
+      reason: s.reason,
       model: {
         base_multiple: model.base_multiple,
         growth_pct: s.growthPct,
@@ -319,6 +333,7 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
         maturity_multiplier: round4(s.maturityMult),
         category_multiplier: round4(s.categoryMult),
         chain_multiplier: round4(s.chainMult),
+        size_multiplier: round4(s.sizeMult),
         age_days: age,
       },
       farm_steps: farm.steps.map(stepText),
@@ -428,10 +443,12 @@ export function radarRow(row: BoardRow): RadarRow {
     implied_value_usd: row.implied_value_usd,
     confidence: row.confidence,
     signals: row.signals,
+    reason: row.reason,
     growth_multiplier: row.model.growth_multiplier,
     maturity_multiplier: row.model.maturity_multiplier,
     category_multiplier: row.model.category_multiplier,
     chain_multiplier: row.model.chain_multiplier,
+    size_multiplier: row.model.size_multiplier,
     farm_cost_usd: row.farm_cost_usd,
     farm_days: row.farm_days,
     risk: row.risk,

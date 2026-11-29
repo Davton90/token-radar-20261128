@@ -23,13 +23,17 @@ through any static server.
 ## The model
 
 ```
-base      = TVL × 0.22
-growth    = 1 + clamp(change_7d, -50, 150) / 100 × 0.6
-maturity  = 0.55 + min(age_days, 1095) / 1095 × 0.45
-category  = a per-category factor (1.0 when unknown)
-chains    = 1 + min(unique chains, 8) × 0.03
-implied   = base × growth × maturity × category × chains
+base      = TVL × 0.18
+growth    = 1 + tanh(clamp(change_7d, -50, 150) / 60) × 0.28
+maturity  = 0.62 + min(age_days, 1095) / 1095 × 0.30
+category  = a per-category factor (0.8 to 1.3)
+chains    = 0.92 + min(unique chains, 6) × 0.02
+size      = 1.0 above $1B TVL, 0.95 above $100M, else 0.88
+implied   = base × growth × maturity × category × chains × size
 ```
+
+Every row states its own arithmetic in the detail panel, so the value can be
+checked against the snapshot rather than taken on faith.
 
 No protocol name is special-cased. The board covers all 40 watchlist slugs and
 adds 186 early pre-token protocols below the floor, 226 rows in all.
