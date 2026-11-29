@@ -1,3 +1,5 @@
+// Token Launch Radar hand-in: read the frozen snapshot, rank the pre-token protocols,
+// write board.json and data.js, copy the dashboard and screenshots, then write the dossier.
 // A working token-radar-01 entry (Node 22, standard library only).
 //
 // The program reads the sealed snapshot from /input/snapshot.json (or --input <file|dir>), scores every

@@ -1,3 +1,4 @@
+// Radar board, detail panel and filters.
 // Token Launch Radar dashboard: a sortable board, a detail panel and a method note.
 // The data is window.RADAR, written by main.ts from the same board it ranks.
 
