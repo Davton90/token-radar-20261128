@@ -1,3 +1,4 @@
+// Radar hand-in: snapshot in, ranked board and dashboard out.
 // Token Launch Radar hand-in: read the frozen snapshot, rank the pre-token protocols,
 // write board.json and data.js, copy the dashboard and screenshots, then write the dossier.
 // A working token-radar-01 entry (Node 22, standard library only).
